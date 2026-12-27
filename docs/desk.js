@@ -39,10 +39,23 @@ function time(sec) {
   const n = Math.floor(sec || 0);
   return Math.floor(n/60) + ':' + String(n%60).padStart(2,'0');
 }
-async function read(path, secret, signal) {
+async function read(path, secret, signal, size) {
   const response = await fetch('./'+path,{cache:'no-store',signal,credentials:'omit',redirect:'error'});
   if (!response.ok) throw Error('network');
-  const data = new Uint8Array(await response.arrayBuffer());
+  let data;
+  if(size && response.body?.getReader) {
+    const reader=response.body.getReader();
+    data=new Uint8Array(size+28);
+    let count=0;
+    for(;;){
+      const {done,value}=await reader.read();
+      if(done) break;
+      data.set(value,count);
+      count+=value.byteLength;
+      if(!signal.aborted) $('stage').textContent='読み込み中　'+Math.round(count/data.length*100)+'%';
+    }
+    if(count!==data.length) throw Error('Incomplete file');
+  } else data = new Uint8Array(await response.arrayBuffer());
   return crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12),additionalData:encoder.encode(path)},secret,data.subarray(12));
 }
 async function refresh(secret) {
@@ -82,6 +95,10 @@ $('refresh').onclick = async () => {
   try {await refresh(key); say('一覧を更新しました')} catch {say('一覧を更新できませんでした')}
   finally {$('refresh').disabled = false}
 };
+$('query').oninput=showCards;
+function searchable(s) {
+  return s.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
+}
 function showCards() {
   const dates = [...new Set(catalog.filter(i=>!i.sample).map(i=>i.date))].sort().reverse();
   const recent = dates.length > 1 ? dates.slice(0,2) : [];
@@ -90,7 +107,9 @@ function showCards() {
     if (type !== 'all' && catalog.some(i=>i.type===type)) choices.push([type,name]);
   }
   if (!choices.some(([value])=>value===filter)) filter='all';
-  const visible = catalog.filter(i=>filter==='all'||i.type===filter||(!i.sample&&i.date===filter));
+  const words=searchable($('query').value.trim()).split(/\s+/).filter(Boolean);
+  const visible = catalog.filter(i=>(filter==='all'||i.type===filter||(!i.sample&&i.date===filter))
+    && words.every(w=>searchable([i.title,i.version,i.id,i.date,i.keywords||''].join(' ')).includes(w)));
   $('total').textContent = visible.length;
   $('filters').replaceChildren();
   for (const [value,label] of choices) {
@@ -118,7 +137,7 @@ function showCards() {
     b.append(preview,caption);
     $('cards').append(b);
   }
-  $('guide').textContent = catalog.length ? '作品を開くと、見ている箇所に指示を残せます。' : '作品が届くと、ここに表示されます。';
+  $('guide').textContent = visible.length ? '作品を開くと、見ている箇所に指示を残せます。' : '該当する作品がありません。日付や検索語を変えてください。';
 }
 async function enter(item) {
   scrollTop=window.scrollY;
@@ -137,7 +156,7 @@ async function enter(item) {
   setCount();
   try {
     if (!/^objects\/[a-f0-9]{32}\.bin$/.test(item.file)) throw Error('file');
-    const data = await read(item.file,key,request.signal);
+    const data = await read(item.file,key,request.signal,item.bytes);
     if (request.signal.aborted) return;
     $('stage').replaceChildren();
     if (item.type==='web') site(decoder.decode(data));

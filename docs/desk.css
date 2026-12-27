@@ -42,6 +42,9 @@ input{flex:1}
 #filters{gap:5px;flex-wrap:wrap}
 #filters button{min-height:40px;padding:0 18px;border-radius:30px;border:1px solid var(--line);font-size:14px}
 #filters .active{border-color:var(--ink)}
+.find{display:flex;align-items:center;position:relative;margin-top:15px;max-width:510px}
+.find svg{position:absolute;left:13px;color:var(--sub)}
+.find input{width:100%;padding:9px 10px 9px 41px;border:1px solid var(--line);border-radius:13px;line-height:1.5}
 #cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px;margin-top:25px}
 .card{text-align:left;display:block;padding:0;border:1px solid #dfe2da;border-radius:20px;overflow:hidden;background:white;white-space:normal;transition:box-shadow .16s}
 .cover{position:relative;background:#eceee7;aspect-ratio:16/9;overflow:hidden}
