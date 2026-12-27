@@ -83,22 +83,28 @@ $('refresh').onclick = async () => {
   finally {$('refresh').disabled = false}
 };
 function showCards() {
-  $('total').textContent = catalog.length;
-  $('filters').replaceChildren();
-  if (!catalog.some(w=>w.type===filter)) filter = 'all';
+  const dates = [...new Set(catalog.filter(i=>!i.sample).map(i=>i.date))].sort().reverse();
+  const recent = dates.length > 1 ? dates.slice(0,2) : [];
+  const choices = [['all',names.all], ...recent.map(day=>[day,day.slice(5).replace('.','/')])];
   for (const [type,name] of Object.entries(names)) {
-    if (type !== 'all' && !catalog.some(w=>w.type===type)) continue;
-    const b = button(name,()=>{filter=type; showCards()});
-    selected(b,filter===type);
+    if (type !== 'all' && catalog.some(i=>i.type===type)) choices.push([type,name]);
+  }
+  if (!choices.some(([value])=>value===filter)) filter='all';
+  const visible = catalog.filter(i=>filter==='all'||i.type===filter||(!i.sample&&i.date===filter));
+  $('total').textContent = visible.length;
+  $('filters').replaceChildren();
+  for (const [value,label] of choices) {
+    const b = button(label,()=>{filter=value;showCards()});
+    selected(b,filter===value);
     $('filters').append(b);
   }
   $('cards').replaceChildren();
-  for (const item of catalog) {
-    if (filter !== 'all' && item.type !== filter) continue;
+  for (const item of visible) {
     const b = button(null,()=>enter(item),'card');
     const preview = node('div',null,'cover');
     const img = node('img');
     img.alt = '';
+    img.loading = 'lazy';
     img.src = item.poster || './cover.svg';
     const tag = node('span',names[item.type],'tag');
     tag.prepend(icon(item.type==='video'?'film':item.type));
