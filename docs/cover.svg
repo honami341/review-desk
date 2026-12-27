@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 416" fill="none">
+<defs>
+<clipPath id="pic"><rect x="50" y="84" width="394" height="248" rx="12"/></clipPath>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#808dee"/><stop offset="1" stop-color="#ffcab1"/></linearGradient>
+<pattern id="dot" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".9" fill="#1c2825"/></pattern>
+<pattern id="film" width="23" height="20" patternUnits="userSpaceOnUse"><rect x="3" y="6" width="14" height="9" rx="2" fill="#f7f7f2"/></pattern>
+</defs>
+<g transform="rotate(8 272 197)"><rect x="90" y="49" width="376" height="284" rx="17" fill="#d2fa75" stroke="#1c2825" stroke-width="3"/><path d="M91 84H465" stroke="#1c2825" stroke-width="3"/><path d="M112 67h1m13 0h1m13 0h1" stroke="#1c2825" stroke-width="7" stroke-linecap="round"/></g>
+<g transform="rotate(-7 248 202)">
+<rect x="41" y="66" width="414" height="294" fill="#1c2825" rx="18"/>
+<rect x="44" y="60" width="406" height="292" fill="#fffef7" stroke="#1c2825" stroke-width="3" rx="16"/>
+<g clip-path="url(#pic)">
+<rect x="50" y="84" width="394" height="248" fill="url(#sky)"/>
+<circle cx="305" cy="172" r="53" fill="#fff7bc"/>
+<path fill="#646ab6" d="M45 187q37-32 83-23c59 10 74 58 141 62 66 4 90-85 185-71v197H45"/>
+<path fill="#394888" d="M47 209c51-23 119-15 146 4 52 38 149 22 190-11s80-29 80-29v172H47"/>
+<path fill="#f9a888" d="M52 240h392v94H52z"/>
+<path fill="#fffad6" d="M274 241h83l-43 3 65 2-83 5 41 3-73 1 56-9-68-1zM212 265l70-7 40 1-18 3 91 4-121 3 21-4z"/>
+<path fill="#204942" d="M47 205c102-8 126 49 233 43l-77 13 36 7-47 4 37 4c-47 11-99 28-182 9z"/>
+<path fill="#1c2825" d="M440 226q-20 15-59 17l17 7-17 6 38 2c-91 17-211 18-302 51L48 291v52h411V215z"/>
+<path fill="#d2fa75" d="M45 246c87 4 106 33 185 51 0 0-111 13-167 55H45z"/>
+<path fill="url(#dot)" d="M45 251q27 17 144 49l-140 51z"/>
+<path d="M98 130q11-6 21 4 2-13 19-13m15 23q7-5 14 2 1-9 11-9" stroke="#1c2825" stroke-width="3" stroke-linecap="round"/>
+</g>
+<rect x="50" y="84" width="394" height="248" rx="12" stroke="#1c2825" stroke-width="2"/>
+<rect x="192" y="164" width="110" height="86" rx="18" fill="#1c2825"/>
+<path d="M232 187v40l36-20z" fill="#f7f7f2" stroke="#f7f7f2" stroke-width="6" stroke-linejoin="round"/>
+<path d="M207 176h81m-81 62h81" stroke="url(#film)" stroke-width="11" stroke-dasharray="9 7"/>
+</g>
+<g transform="rotate(12 408 306)"><path d="M349 259l31 105 22-30 40 41 21-21-39-40 32-18z" fill="#1c2825"/><path d="M349 253l31 105 22-30 40 41 21-21-39-40 32-18z" fill="#d2fa75" stroke="#1c2825" stroke-width="4" stroke-linejoin="round"/></g>
+<path d="m52 39 4 18m-30-4 14 12m-26 15 18 1m432 110 16-7m-14 24 24 3m-30 11 15 12" stroke="#1c2825" stroke-width="4" stroke-linecap="round"/></svg>

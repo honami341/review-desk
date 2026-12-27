@@ -1,0 +1,13 @@
+*
+!.gitignore
+!README.md
+!docs/
+!docs/.nojekyll
+!docs/index.html
+!docs/desk.js
+!docs/desk.css
+!docs/cover.svg
+!docs/mark.svg
+!docs/desk.bin
+!docs/objects/
+!docs/objects/*.bin
