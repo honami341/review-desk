@@ -1,8 +1,8 @@
 'use strict';
 const $ = id => document.getElementById(id);
-const names = {all:'すべて',web:'Web',video:'動画',image:'画像'};
+const names = {web:'Web',video:'動画',image:'画像'};
 const drafts = new Map();
-let catalog = [], key, current, filter = 'all', clip, frame, observer, timer, scrollTop = 0;
+let catalog = [], key, current, filter = 'work', clip, frame, observer, timer, scrollTop = 0;
 let loading, mediaURL, mode, targeting, place, draft;
 const decoder = new TextDecoder();
 const encoder = new TextEncoder();
@@ -65,7 +65,7 @@ async function refresh(secret) {
   key = secret;
   $('gate').hidden = true;
   $('shelf').hidden = false;
-  showCards();
+  setupShelf();
 }
 async function unlock(link) {
   const token = link.trim().split('#k=').at(-1);
@@ -95,54 +95,163 @@ $('refresh').onclick = async () => {
   try {await refresh(key); say('一覧を更新しました')} catch {say('一覧を更新できませんでした')}
   finally {$('refresh').disabled = false}
 };
+const groups = {
+  work:['作品','作品動画'], material:['素材','素材動画'], test:['検証','検証動画'],
+  web:['Web','Web'], image:['画像','画像'], all:['すべて','すべて']
+};
+function groupOf(item) {
+  if(item.type!=='video') return item.type;
+  if(item.sample) return 'demo';
+  return ['work','material','test'].includes(item.category) ? item.category : 'work';
+}
+
+// Only random object identifiers are persisted. No titles, keys or links.
+const prefix = 'review-desk:star:v1:';
+const saved = new Set();
+const stars = new Map();
+let savedOnly=false, previous, temporary=false;
+function loadStars() {
+  if(temporary) return;
+  try {
+    const stored = new Set(catalog.filter(i=>localStorage.getItem(prefix+i.file)==='1').map(i=>i.file));
+    saved.clear();
+    for(const id of stored) saved.add(id);
+  } catch { temporary=true }
+}
+function mark(b,item) {
+  const on=saved.has(item.file);
+  b.setAttribute('aria-pressed',String(on));
+  b.title=on?'お気に入りから外す':'お気に入りに追加';
+  b.setAttribute('aria-label',b.title+'　'+item.title+' '+item.version);
+}
+function updateSaved() {
+  const n=saved.size;
+  selected($('favorites'),savedOnly);
+  $('savedCount').textContent=n || '';
+  $('savedHint').hidden=!savedOnly && !temporary;
+  $('savedHint').textContent=temporary
+    ? '端末に保存できないため、お気に入りはこのタブを閉じると消えます。'
+    : 'お気に入りはこのブラウザに保存されます。';
+  if(current) mark($('saveCurrent'),current);
+}
+function toggleStar(item) {
+  const id=item.file;
+  const adding=!saved.has(id);
+  if(adding) saved.add(id); else saved.delete(id);
+  if(!temporary) {
+    try {
+      if(adding) localStorage.setItem(prefix+id,'1');
+      else localStorage.removeItem(prefix+id);
+    } catch { temporary=true }
+  }
+  if(savedOnly) showCards();
+  else {
+    if(stars.has(id)) mark(stars.get(id),item);
+    updateSaved();
+  }
+  const message=adding?'お気に入りに追加しました':'お気に入りから外しました';
+  if(temporary) say(message+'（このタブのみ）');
+  else $('saveStatus').textContent=item.title+'を'+message;
+}
+function syncStars() {
+  if(!key||temporary) return;
+  loadStars();
+  if(savedOnly) showCards();
+  else {
+    for(const i of catalog) if(stars.has(i.file)) mark(stars.get(i.file),i);
+    updateSaved();
+  }
+}
+window.addEventListener('storage',e=>{if(!e.key||e.key.startsWith(prefix)) syncStars()});
+window.addEventListener('pageshow',e=>{if(e.persisted) syncStars()});
+$('saveCurrent').onclick=()=>{if(current) toggleStar(current)};
+$('favorites').onclick=()=>{
+  if(!savedOnly){
+    previous={filter,day:$('day').value,query:$('query').value};
+    filter='all';
+    $('day').value='';
+    $('query').value='';
+  }else{
+    filter=previous.filter;
+    $('day').value=previous.day;
+    $('query').value=previous.query;
+  }
+  savedOnly=!savedOnly;
+  showCards();
+};
 $('query').oninput=showCards;
+$('day').onchange=showCards;
+function setupShelf() {
+  loadStars();
+  const dates=[...new Set(catalog.filter(i=>!i.sample).map(i=>i.date))].sort().reverse();
+  const fullYear=new Set(dates.map(d=>d.slice(0,4))).size>1;
+  const day=$('day'), old=day.value;
+  day.replaceChildren(new Option('全期間',''));
+  for(const d of dates) day.add(new Option((fullYear?d:d.slice(5)).replaceAll('.','/'),d));
+  if(dates.includes(old)) day.value=old;
+  const choices=Object.keys(groups).filter(name=>name==='all'||catalog.some(i=>groupOf(i)===name));
+  if(!choices.includes(filter)) filter='all';
+  $('filters').replaceChildren();
+  for(const value of choices) {
+    const b=button(groups[value][0],()=>{filter=value;showCards()});
+    b.dataset.group=value;
+    $('filters').append(b);
+  }
+  showCards();
+}
 function searchable(s) {
   return s.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
 }
 function showCards() {
-  const dates = [...new Set(catalog.filter(i=>!i.sample).map(i=>i.date))].sort().reverse();
-  const recent = dates.length > 1 ? dates.slice(0,2) : [];
-  const choices = [['all',names.all], ...recent.map(day=>[day,day.slice(5).replace('.','/')])];
-  for (const [type,name] of Object.entries(names)) {
-    if (type !== 'all' && catalog.some(i=>i.type===type)) choices.push([type,name]);
-  }
-  if (!choices.some(([value])=>value===filter)) filter='all';
   const words=searchable($('query').value.trim()).split(/\s+/).filter(Boolean);
-  const visible = catalog.filter(i=>(filter==='all'||i.type===filter||(!i.sample&&i.date===filter))
+  const day=$('day').value;
+  const visible=catalog.filter(i=>(!savedOnly||saved.has(i.file))
+    && (filter==='all'||groupOf(i)===filter)
+    && (!day||(!i.sample&&i.date===day))
     && words.every(w=>searchable([i.title,i.version,i.id,i.date,i.keywords||''].join(' ')).includes(w)));
-  $('total').textContent = visible.length;
-  $('filters').replaceChildren();
-  for (const [value,label] of choices) {
-    const b = button(label,()=>{filter=value;showCards()});
-    selected(b,filter===value);
-    $('filters').append(b);
-  }
-  $('cards').replaceChildren();
-  for (const item of visible) {
-    const b = button(null,()=>enter(item),'card');
-    const preview = node('div',null,'cover');
-    const img = node('img');
-    img.alt = '';
-    img.loading = 'lazy';
-    img.src = item.poster || './cover.svg';
-    const tag = node('span',names[item.type],'tag');
-    tag.prepend(icon(item.type==='video'?'film':item.type));
-    preview.append(img,tag);
-    if(item.type==='video') preview.append(node('span',null,'play'),node('span',time(item.duration),'duration'));
-    const caption = node('div',null,'caption');
-    const label = node('div');
-    const mb = (item.bytes / 1e6);
-    label.append(node('strong',item.title),node('div',[item.version,item.date,(mb<.1?'<0.1':mb.toFixed(1))+' MB'].join('  ·  '),'meta'));
-    caption.append(label,icon('arrow'));
+  updateSaved();
+  $('sectionName').textContent=savedOnly&&filter==='all'?'登録済み':groups[filter][1];
+  $('total').textContent=visible.length;
+  for(const b of $('filters').children) selected(b,b.dataset.group===filter);
+  const list=document.createDocumentFragment();
+  stars.clear();
+  for(const item of visible) {
+    const entry=node('article',null,'entry');
+    const b=button(null,()=>enter(item),'card');
+    const preview=node('div',null,'cover');
+    const img=node('img');
+    img.alt='';
+    img.loading=list.childElementCount<2?'eager':'lazy';
+    img.src=item.poster||'./cover.svg';
+    const group=groupOf(item);
+    const tag=node('span',item.sample?'見本・'+names[item.type]:groups[group][0],'tag '+group);
+    preview.append(img);
+    if(item.type==='video') preview.append(node('span',time(item.duration),'duration'));
+    const caption=node('div',null,'caption');
+    const label=node('div');
+    const mb=item.bytes/1e6;
+    const meta=node('div',null,'meta');
+    meta.append(tag,node('span',[item.version,item.date,(mb<.1?'<0.1':mb.toFixed(1))+' MB'].join('  ·  ')));
+    label.append(node('strong',item.title),meta);
+    caption.append(label);
     b.append(preview,caption);
-    $('cards').append(b);
+    const star=button(null,()=>toggleStar(item),'round save');
+    star.append(icon('star'));
+    mark(star,item);
+    stars.set(item.file,star);
+    entry.append(b,star);
+    list.append(entry);
   }
-  $('guide').textContent = visible.length ? '作品を開くと、見ている箇所に指示を残せます。' : '該当する作品がありません。日付や検索語を変えてください。';
+  $('cards').replaceChildren(list);
+  $('guide').textContent=visible.length ? '作品を開くと、見ている箇所に指示を残せます。'
+    : savedOnly&&!saved.size ? '一覧か再生画面の☆をタップすると、ここに追加できます。'
+    : '該当する作品がありません。種類、日付、検索語を変えてください。';
 }
 async function enter(item) {
   scrollTop=window.scrollY;
   history.pushState({view:true},'',location.pathname);
   current = item;
+  mark($('saveCurrent'),item);
   const request = loading = new AbortController();
   $('home').hidden = true;
   $('viewer').hidden = false;

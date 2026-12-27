@@ -9,12 +9,14 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; connect-src 'self'; media-src blob: data:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>試写室</title>
 <link rel="icon" href="./mark.svg">
-<link rel="stylesheet" href="./desk.css?v=4">
-<script src="./desk.js?v=4" defer></script>
+<link rel="stylesheet" href="./desk.css?v=5">
+<script src="./desk.js?v=5" defer></script>
 </head>
 <body>
 <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  <symbol id="star" viewBox="0 0 24 24"><path d="m12 2.4 3 6.1 6.8 1-4.9 4.8 1.15 6.8L12 17.9l-6.05 3.2 1.15-6.8-4.9-4.8 6.8-1Z"/></symbol>
+  <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4m8-4v4M3 11h18"/></symbol>
   <symbol id="exit" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
   <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
   <symbol id="chat" viewBox="0 0 24 24"><path d="M20.5 12c0 5-4 8.5-9 8.5-1.5 0-2.9-.3-4-1L3 21l1.5-4.5a8.6 8.6 0 1 1 16-4.5Z"/><path d="M8.5 10h7m-7 4h4"/></symbol>
@@ -45,16 +47,24 @@
       </div>
     </section>
     <section id="shelf" hidden>
-      <div class="intro"><h1>届いた作品<span id="total"></span></h1><button id="refresh" class="round" aria-label="作品を更新"><svg viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg></button></div>
-      <div id="filters" class="line" aria-label="制作日と作品の種類"></div>
-      <label class="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><input id="query" type="search" autocomplete="off" aria-label="作品を検索" placeholder="作品名やキーワードで探す"></label>
+      <div class="intro">
+        <h1><span id="sectionName">作品動画</span><span id="total" aria-live="polite"></span></h1>
+        <button id="favorites" aria-pressed="false"><svg aria-hidden="true"><use href="#star"/></svg>お気に入り<span id="savedCount"></span></button>
+        <button id="refresh" class="round" aria-label="作品を更新"><svg viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg></button>
+      </div>
+      <div id="filters" role="group" aria-label="作品の種類"></div>
+      <div class="tools line">
+        <label class="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><input id="query" type="search" autocomplete="off" aria-label="作品を検索" placeholder="作品名やキーワード"></label>
+        <label class="date"><svg aria-hidden="true"><use href="#calendar"/></svg><select id="day" aria-label="制作日"></select></label>
+      </div>
+      <p class="hint" id="savedHint" hidden></p>
       <div id="cards"></div>
       <p class="hint" id="guide"></p>
     </section>
   </main>
 </div>
 <section id="viewer" hidden aria-label="作品のプレビュー">
-  <header class="bar"><button class="round" id="return" aria-label="一覧に戻る"><svg><use href="#back"/></svg></button><h2 id="work"></h2><span id="version"></span></header>
+  <header class="bar"><button class="round" id="return" aria-label="一覧に戻る"><svg><use href="#back"/></svg></button><h2 id="work"></h2><span id="version"></span><button id="saveCurrent" class="round save" aria-label="お気に入りに追加" aria-pressed="false"><svg aria-hidden="true"><use href="#star"/></svg></button></header>
   <div id="stage"></div>
   <footer>
     <div class="line" id="controls"></div>
@@ -79,5 +89,6 @@
   <p id="msg" role="status"></p>
 </dialog>
 <div id="toast" hidden role="status"></div>
+<div id="saveStatus" role="status"></div>
 </body>
 </html>
