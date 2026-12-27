@@ -9,8 +9,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; connect-src 'self'; media-src blob: data:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>試写室</title>
 <link rel="icon" href="./mark.svg">
-<link rel="stylesheet" href="./desk.css">
-<script src="./desk.js" defer></script>
+<link rel="stylesheet" href="./desk.css?v=2">
+<script src="./desk.js?v=2" defer></script>
 </head>
 <body>
 <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -73,7 +73,7 @@
     <button id="copyText"><svg><use href="#copy"/></svg>コピー</button>
     <button id="issue" class="action">GitHubで確認<svg><use href="#exit"/></svg></button>
   </div>
-  <p id="how">非公開のIssueで「Create」を押すと送信されます。<br>下書きはこのタブを開いている間だけ残ります。</p>
+  <p id="how">GitHubの作成画面で「Create」を押すと非公開で送信されます。本文は作成画面のURLに含まれます。下書きは再読み込みで消えます。</p>
   <button id="clear" hidden>送信済みの下書きを消す</button>
   <p id="msg" role="status"></p>
 </dialog>

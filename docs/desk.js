@@ -149,7 +149,7 @@ function leave() {
   loading?.abort();
   if ($('sheet').open) $('sheet').close();
   observer?.disconnect();
-  if (clip) {clip.pause(); clip.removeAttribute('src'); clip.load()}
+  if (clip) {clip.onerror=null; clip.pause(); clip.removeAttribute('src'); clip.load()}
   if (mediaURL) URL.revokeObjectURL(mediaURL);
   $('stage').replaceChildren();
   $('stage').className = '';
@@ -183,6 +183,30 @@ function movie(url) {
   v.ontimeupdate = ()=> {clock.textContent=time(v.currentTime)};
   v.onerror = ()=>{if(v===clip) say('この端末では動画を再生できませんでした')};
   $('stage').append(v);
+  if (current.strip) {
+    const scenes=node('section',null,'scenes');
+    scenes.append(node('h3','場面を選ぶ'));
+    const grid=node('div',null,'frames');
+    for(let i=0;i<6;i++) {
+      const t=current.duration*i/6;
+      const b=button(null,()=>{v.pause();v.currentTime=t});
+      b.setAttribute('aria-label',time(t)+' に移動');
+      b.style.backgroundImage='url("'+current.strip+'")';
+      b.style.backgroundPosition=(i%3*50)+'% '+(i<3?0:100)+'%';
+      b.append(node('span',time(t)));
+      grid.append(b);
+    }
+    scenes.append(grid,node('p','場面をタップすると、そこで一時停止します。'));
+    $('stage').append(scenes);
+    v.addEventListener('loadedmetadata',()=>{
+      if(current && v===clip && v.videoWidth>=v.videoHeight) $('stage').classList.add('wide');
+    });
+    v.addEventListener('timeupdate',()=>{
+      if(v!==clip) return;
+      const now=Math.min(5,Math.floor(6*v.currentTime/current.duration));
+      Array.from(grid.children).forEach((b,i)=>selected(b,now===i));
+    });
+  }
   $('controls').append(button('−5秒',()=>v.currentTime=Math.max(0,v.currentTime-5)),clock,
     button('＋5秒',()=>v.currentTime=Math.min(v.duration||0,v.currentTime+5)),speed);
 }
@@ -244,7 +268,9 @@ function site(html) {
   f.title=current.title;
   const policy = "default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src data: blob:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'";
   const guard='<meta http-equiv="Content-Security-Policy" content="'+policy+'"><script>('+locator.toString()+')();</script>';
-  f.srcdoc='<!doctype html>'+guard+html.replace(/<!doctype[^>]*>/i,'');
+  const documentHTML='<!doctype html><meta charset="utf-8">'+guard+html.replace(/<!doctype[^>]*>/i,'');
+  mediaURL=URL.createObjectURL(new Blob([documentHTML],{type:'text/html;charset=utf-8'}));
+  f.src=mediaURL;
   $('stage').append(f);
   const mobile=button('スマホ',()=>switchTo('スマホ'));
   const desktop=button('PC',()=>switchTo('PC'));
@@ -266,7 +292,7 @@ function site(html) {
     const scale=Math.min(1,w/target);
     f.style.width=target+'px';
     f.style.height=Math.ceil($('stage').clientHeight/scale)+'px';
-    f.style.transform='translateX(-50%) scale('+scale+')';
+    f.style.transform='scale('+scale+') translateX(-50%)';
   };
   function switchTo(m) {
     mode=m;
