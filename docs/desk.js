@@ -39,8 +39,19 @@ function time(sec) {
   const n = Math.floor(sec || 0);
   return Math.floor(n/60) + ':' + String(n%60).padStart(2,'0');
 }
-async function read(path, secret, signal, size) {
-  const response = await fetch('./'+path,{cache:'no-store',signal,credentials:'omit',redirect:'error'});
+async function read(path, secret, signal, size, storage) {
+  if (storage && storage!=='media-v1') throw Error('storage');
+  const opts={cache:'no-store',signal,credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'};
+  let response;
+  if(storage==='media-v1'){
+    if(!/^objects\/[a-f0-9]{32}\.bin$/.test(path)) throw Error('file');
+    const url='https://raw.githubusercontent.com/honami341/review-desk/main/media/'+path;
+    response=await fetch(url,opts);
+    if (!response.ok && !signal.aborted) response=await fetch(url+'?retry=1',opts);
+  }else {
+    response=await fetch('./'+path,opts);
+    if(response.status===404 && size && !signal.aborted) return read(path,secret,signal,size,'media-v1');
+  }
   if (!response.ok) throw Error('network');
   let data;
   if(size && response.body?.getReader) {
@@ -265,7 +276,7 @@ async function enter(item) {
   setCount();
   try {
     if (!/^objects\/[a-f0-9]{32}\.bin$/.test(item.file)) throw Error('file');
-    const data = await read(item.file,key,request.signal,item.bytes);
+    const data = await read(item.file,key,request.signal,item.bytes,item.storage);
     if (request.signal.aborted) return;
     $('stage').replaceChildren();
     if (item.type==='web') site(decoder.decode(data));
